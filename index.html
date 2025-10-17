@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 性別平權 - 兩關整合</title>
+<style>
+html, body {
+  margin:0;
+  padding:0;
+  height:100%;
+  font-family:"Noto Sans TC", sans-serif;
+}
+header {
+  position: fixed;
+  top: 10px;
+  left: 20px;
+  font-size: 26px;
+  font-weight: 900;
+  color: #0b3d91;
+  text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+  z-index: 10;
+}
+.scoreboard {
+  position: fixed;
+  top: 10px;
+  right: 20px;
+  background: rgba(255,255,255,0.85);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  color: #0b3d91;
+  z-index: 10;
+}
+.game-area {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.hut {
+  position: absolute;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+  width: 60px;
+  height: 60px;
+  z-index: 5;
+}
+.hut img { width: 100%; height: 100%; }
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #fff;
+  font-size: 28px;
+  font-weight: bold;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 20;
+}
+.overlay.show {
+  visibility: visible;
+  opacity: 1;
+}
+.overlay button {
+  margin-top: 20px;
+  padding: 10px 20px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #0b60d1;
+  color: white;
+}
+.question-box {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255,255,255,0.95);
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+  display: none;
+  z-index: 15;
+  max-width: 90%;
+}
+.question-box h3 { margin-top:0; color:#0b3d91; }
+.question-box button {
+  margin: 5px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  background:#0b60d1;
+  color:white;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<header id="header">SDGs 性別平權 - 第一關</header>
+<div class="scoreboard">答對題數：<span id="correct">0</span>/20</div>
+<div class="game-area" id="gameArea"></div>
+
+<div class="question-box" id="questionBox">
+  <h3 id="questionText">問題文字</h3>
+  <div id="answers"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div id="overlayText">完成!</div>
+  <button id="overlayBtn">下一步</button>
+</div>
+
+<script>
+// ===== 第一關資料 =====
+const level1Huts = [
+  {x:10, y:60},{x:25, y:65},{x:40, y:60},{x:55, y:70},{x:70, y:65},
+  {x:15, y:75},{x:30, y:80},{x:50, y:78},{x:65, y:72},{x:80, y:75}
+];
+const level1Questions = [
+  {q:"性別平權的目的是？", a:["男女機會平等","男性優先","女性優先"], correct:0},
+  {q:"教育中性別平權代表什麼？", a:["男女學生均享受教育","只教女生","只教男生"], correct:0},
+  {q:"工作中性別平等的意義？", a:["同工同酬","男性加薪","女性加薪"], correct:0},
+  {q:"性別刻板印象應該？", a:["避免","加強","忽略"], correct:0},
+  {q:"女性在政治參與的權利？", a:["平等參政","不能參政","僅參政"], correct:0},
+  {q:"家庭責任應如何分配？", a:["男女共享","全男方","全女方"], correct:0},
+  {q:"性別平權政策的重點？", a:["公平與尊重","偏袒女性","偏袒男性"], correct:0},
+  {q:"工作選擇自由意味？", a:["性別不受限制","只能男生","只能女生"], correct:0},
+  {q:"薪資平等應該？", a:["同工同酬","女性多給","男性多給"], correct:0},
+  {q:"決策參與的性別平權？", a:["人人平等","男性優先","女性優先"], correct:0}
+];
+
+// ===== 第二關資料 =====
+const level2Huts = [
+  {x:12, y:55},{x:28, y:60},{x:45, y:58},{x:60, y:68},{x:75, y:63},
+  {x:18, y:73},{x:35, y:78},{x:52, y:75},{x:68, y:70},{x:82, y:73}
+];
+const level2Questions = [
+  {q:"企業性別平權應如何落實？", a:["提供平等升遷機會","只升男生","只升女生"], correct:0},
+  {q:"孕產假政策應該如何？", a:["男女平等福利","只有女性","只有男性"], correct:0},
+  {q:"性別平等教育的目標？", a:["消除偏見","只教女生","只教男生"], correct:0},
+  {q:"職場性騷擾應？", a:["嚴格禁止","可容忍","忽略"], correct:0},
+  {q:"社會對男性角色期待？", a:["打破刻板印象","必須剛強","不需改變"], correct:0},
+  {q:"女性在科技領域的機會？", a:["平等進入","只限男性","只限女性"], correct:0},
+  {q:"家庭分工應？", a:["依能力平衡","全男方","全女方"], correct:0},
+  {q:"政策制定性別比例？", a:["男女均衡","男性優先","女性優先"], correct:0},
+  {q:"媒體報導應？", a:["避免性別刻板","強化性別差異","忽略"], correct:0},
+  {q:"社會安全措施應？", a:["兼顧性別需求","只顧男性","只顧女性"], correct:0}
+];
+
+let currentLevel = 1;
+let answered = Array(10).fill(false);
+let correctCount = 0;
+
+const gameArea = document.getElementById('gameArea');
+const questionBox = document.getElementById('questionBox');
+const questionText = document.getElementById('questionText');
+const answersDiv = document.getElementById('answers');
+const correctSpan = document.getElementById('correct');
+const overlay = document.getElementById('overlay');
+const overlayText = document.getElementById('overlayText');
+const overlayBtn = document.getElementById('overlayBtn');
+const header = document.getElementById('header');
+
+function loadLevel(level) {
+  gameArea.innerHTML = '';
+  answered = Array(10).fill(false);
+  let huts = level === 1 ? level1Huts : level2Huts;
+  let questions = level === 1 ? level1Questions : level2Questions;
+  header.textContent = `SDGs 性別平權 - 第${level}關`;
+  document.body.style.background = level === 1 
+    ? "url('https://images.unsplash.com/photo-1505739774012-65b5f6dcaaeb?auto=format&fit=crop&w=1950&q=80') no-repeat center/cover"
+    : "url('https://images.unsplash.com/photo-1579675164606-d7b5042a7f1f?auto=format&fit=crop&w=1950&q=80') no-repeat center/cover";
+  
+  huts.forEach((h, index)=>{
+    const hut = document.createElement('div');
+    hut.className = 'hut';
+    hut.style.left = h.x + '%';
+    hut.style.top = h.y + '%';
+    hut.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/616/616586.png">';
+    hut.addEventListener('click', ()=>{
+      if(answered[index]) return;
+      showQuestion(index, hut, questions);
+    });
+    gameArea.appendChild(hut);
+  });
+}
+
+function showQuestion(idx, hut, questions){
+  const q = questions[idx];
+  questionText.textContent = q.q;
+  answersDiv.innerHTML = '';
+  q.a.forEach((ans,i)=>{
+    const btn = document.createElement('button');
+    btn.textContent = ans;
+    btn.addEventListener('click', ()=>{
+      answered[idx] = true;
+      if(i===q.correct){
+        correctCount++;
+        correctSpan.textContent = correctCount;
+      }
+      questionBox.style.display = 'none';
+      hut.style.display = 'none';
+      checkCompletion(questions);
+    });
+    answersDiv.appendChild(btn);
+  });
+  questionBox.style.display = 'block';
+}
+
+function checkCompletion(questions){
+  if(answered.every(a=>a)){
+    if(currentLevel === 1){
+      overlayText.textContent = "完成第一關，進入第二關！";
+      overlayBtn.textContent = "下一關";
+      overlayBtn.onclick = ()=>{
+        overlay.classList.remove('show');
+        currentLevel = 2;
+        loadLevel(2);
+      };
+      overlay.classList.add('show');
+    } else {
+      overlayText.textContent = correctCount >= 16 ? "恭喜完成兩關！" : "答對不足16題，重新挑戰！";
+      overlayBtn.textContent = correctCount >= 16 ? "重新挑戰" : "重新挑戰";
+      overlayBtn.onclick = ()=>{ location.reload(); };
+      overlay.classList.add('show');
+    }
+  }
+}
+
+// 初始化第一關
+loadLevel(1);
+
+</script>
+</body>
+</html>
